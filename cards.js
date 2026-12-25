@@ -421,3 +421,27 @@ const FOLLOW = {
   if: [['그다음엔 뭘 할래요?', 'And what would you do next?'], ['여기 있는 사람 중 한 명을 데려간다면요?', 'If you took one person here along, who would it be?']],
   either: [['반대쪽을 고른 사람은 왜 그런지 들어 볼까요?', 'Let’s hear from someone who picked the other side.'], ['딱 하나의 예외를 둔다면요?', 'If you could make just one exception, what would it be?']]
 };
+
+// 주제와 상황별 프리셋 덱 (테이블 모드, 방 모드, 서버가 함께 써요)
+const CATS = [
+  { id: 'light',  ko: '가볍게',     en: 'Light',        color: '#f5c543' },
+  { id: 'daily',  ko: '일상과 취미', en: 'Daily life',   color: '#5fa77a' },
+  { id: 'past',   ko: '그때 그 시절', en: 'Back then',    color: '#c98b4e' },
+  { id: 'friend', ko: '우정',       en: 'Friendship',   color: '#f59a3c' },
+  { id: 'love',   ko: '설렘',       en: 'Butterflies',  color: '#ee7a9a' },
+  { id: 'self',   ko: '나라는 사람', en: 'About me',     color: '#7a6bd6' },
+  { id: 'future', ko: '앞으로',     en: 'What’s next',  color: '#3ea6c9' },
+  { id: 'if',     ko: '만약에',     en: 'What if',      color: '#f2622e' },
+  { id: 'either', ko: '둘 중 하나',  en: 'This or that', color: '#4a416f' }
+];
+
+const PRESETS = [
+  { id: 'icebreak',  name: '아이스브레이킹',   desc: '처음 만난 사이, 부담 없는 질문만', cats: ['light', 'daily', 'future', 'if', 'either'], depths: [1] },
+  { id: 'hoesik',    name: '회식',           desc: '동료와 편하게, 사생활은 가볍게',   cats: ['light', 'daily', 'past', 'future', 'if', 'either'], depths: [1, 2] },
+  { id: 'family',    name: '가족 모임',       desc: '세대 상관없이 같이 웃는 질문',     cats: ['light', 'daily', 'past', 'self', 'future', 'if', 'either', 'love'], depths: [1, 2], familyLove: true },
+  { id: 'blind',     name: '소개팅',         desc: '서로의 취향과 가치관 알아 가기',   cats: ['light', 'daily', 'love', 'self', 'future', 'if', 'either'], depths: [1, 2] },
+  { id: 'sometimes', name: '가끔 만나는 친구', desc: '근황부터 추억까지',               cats: CATS.map(c => c.id), depths: [1, 2] },
+  { id: 'oldfriend', name: '오랜 친구',       desc: '깊은 이야기까지 꺼내도 좋은 사이',  cats: CATS.map(c => c.id), depths: [2, 3] }
+];
+
+if (typeof module !== 'undefined') module.exports = { CARD_TEXT, FOLLOW, CATS, PRESETS };
