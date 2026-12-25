@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수다 한 장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 파스텔 크레용 세계: 연보라·하늘 바탕, 자두색 선, 딸기우유 포인트, 주제색 종이 카드 */
+  --bg: #cdd4f5;
+  --bg-2: #ddd3f4;
+  --text: #3a3357;
+  --muted: #5f5880;
+  --ink: #4a416f;
+  --accent: #f6a5b9;
+  --accent-ink: #c44a70;
+  --blue-deep: #3f4fa8;
+  --surface: #fffbf4;
+  --paper: #efe9fb;
+  --f-display: "Jua", "Gowun Dodum", system-ui, sans-serif;
+  --f-hand: "Gaegu", "Gowun Dodum", system-ui, sans-serif;
+  --f-body: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --r: 12px 15px 11px 14px;
+  /* layout: 세로 한 줄 흐름, 넓은 가로 화면에서만 타원 테이블 + 오른쪽 조작 패널 */
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; }
+html { background: var(--bg-2); }
+body {
+  background: linear-gradient(170deg, var(--bg) 0%, var(--bg-2) 100%);
+  color: var(--text);
+  font-family: var(--f-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: .32; mix-blend-mode: soft-light;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.app { position: relative; z-index: 1; min-height: 100%; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; padding: 0 16px 28px; }
+
+/* 헤더 */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0 10px; }
+.brand { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.logo { white-space: nowrap; font-family: var(--f-display); font-size: 30px; line-height: 1; letter-spacing: -.5px; color: var(--text); }
+.logo b { color: var(--accent-ink); font-weight: 400; }
+.logo-en { font-family: var(--f-hand); font-weight: 700; font-size: 17px; color: var(--muted); white-space: nowrap; }
+.top-actions { display: flex; align-items: center; gap: 8px; }
+
+.seg { display: inline-flex; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; background: var(--surface); box-shadow: 2px 2px 0 var(--ink); }
+.seg button { border: 0; background: transparent; color: var(--ink); padding: 6px 10px; font-family: var(--f-display); font-size: 14px; line-height: 1.1; }
+.seg button + button { border-left: 2px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--accent); }
+
+.icon-btn { width: 40px; height: 40px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: var(--r); background: var(--surface); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); padding: 0; }
+.icon-btn svg { width: 22px; height: 22px; }
+
+/* 덱 바 */
+.deckbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0 4px; }
+.deck-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 0; text-align: left; color: var(--text); }
+.deck-btn small { font-size: 13px; opacity: .8; }
+.deck-btn strong { font-family: var(--f-display); font-weight: 400; font-size: 19px; border-bottom: 2px dashed rgba(74,65,111,.45); }
+.deck-btn svg { width: 14px; height: 14px; }
+.deck-meta { font-size: 13px; opacity: .85; text-align: right; }
+
+/* 탭 */
+.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 0; border-bottom: 2px solid rgba(74,65,111,.22); }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; border: 0; background: none; color: var(--text); padding: 10px 10px 9px; font-family: var(--f-display); font-size: 16px; opacity: .68; position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.tab i { width: 9px; height: 9px; border-radius: 50% 45% 55% 50%; border: 1.5px solid var(--ink); display: inline-block; }
+.tab[aria-selected="true"] { opacity: 1; }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: -2px; height: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 6' preserveAspectRatio='none'%3E%3Cpath d='M1 4 Q 8 1 15 3.5 T 29 3 T 39 2.5' stroke='%23e2779a' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.tab .n { font-family: var(--f-body); font-size: 11px; opacity: .75; }
+
+/* 보드 */
+.board { flex: 1; display: flex; flex-direction: column; gap: 18px; padding-top: 16px; }
+.table { position: relative; display: flex; flex-direction: column; gap: 16px; }
+.table-art { display: none; }
+
+.seats { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; min-height: 0; }
+.seats:empty { display: none; }
+.seat { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: none; padding: 2px; color: var(--text); width: 62px; }
+.seat .face { width: 44px; height: 44px; border-radius: 48% 52% 46% 54%; background: var(--surface); color: var(--ink); border: 2px solid var(--ink); display: grid; place-items: center; font-family: var(--f-display); font-size: 18px; box-shadow: 2px 2px 0 var(--ink); }
+.seat .nm { font-size: 12px; max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat.on .face { background: var(--accent); transform: rotate(-4deg) scale(1.06); }
+.seat.on .nm { font-weight: 700; }
+.seat .tag { font-family: var(--f-hand); font-weight: 700; font-size: 13px; line-height: 1; color: #fff; background: var(--accent-ink); padding: 2px 5px 1px; border-radius: 4px; }
+.seat .tag.next { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+
+/* 카드 */
+.stage { perspective: 1400px; display: grid; }
+.card3d { position: relative; transform-style: preserve-3d; }
+.card3d.deal { animation: deal 2.1s both; }
+/* 더미에서 날아와 뒷면을 잠깐 보여 준 뒤 천천히 뒤집혀요 */
+@keyframes deal {
+  0%   { transform: translate(-36%, 48%) rotate(-12deg) rotateY(180deg) scale(.5); animation-timing-function: cubic-bezier(.2,.8,.3,1); }
+  34%  { transform: translate(0, -2%) rotate(-1deg) rotateY(180deg) scale(1); animation-timing-function: ease-in-out; }
+  56%  { transform: translate(0, -3%) rotate(1deg) rotateY(180deg) scale(1.02); animation-timing-function: cubic-bezier(.45,0,.25,1); }
+  100% { transform: none; }
+}
+.card3d.shake { animation: shake .5s ease both; }
+@keyframes shake { 20%{transform:rotate(-2deg)} 40%{transform:rotate(2deg)} 60%{transform:rotate(-1.5deg)} 80%{transform:rotate(1deg)} }
+.face-front, .face-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.face-back { position: absolute; inset: 0; transform: rotateY(180deg); }
+.face-back { border-radius: 16px; overflow: hidden; }
+.face-back svg, .face-back img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.card > img.buddy { position: absolute; right: -14px; bottom: -16px; width: 92px; height: auto; z-index: 2; pointer-events: none; filter: drop-shadow(0 0 1px rgba(74,65,111,.6)) drop-shadow(0 4px 4px rgba(74,65,111,.28)); transform: rotate(4deg); }
+.card-foot { padding-right: 70px; }
+
+.card { position: relative; min-height: 340px; padding: 22px 22px 18px; color: var(--text); display: flex; flex-direction: column; gap: 12px; }
+.card > .paper { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 0; }
+.card > *:not(.paper) { position: relative; z-index: 1; }
+.card-head { display: flex; align-items: center; gap: 10px; }
+.cat-tag { display: inline-flex; align-items: center; gap: 7px; font-family: var(--f-display); font-size: 15px; }
+.cat-tag i { width: 14px; height: 14px; border-radius: 50% 42% 55% 46%; border: 2px solid var(--ink); }
+.depth { display: inline-flex; gap: 1px; color: var(--blue-deep); }
+.depth svg { width: 16px; height: 10px; }
+.star { margin-left: auto; width: 42px; height: 42px; border: 0; background: none; padding: 6px; color: var(--ink); }
+.star svg { width: 100%; height: 100%; }
+.star[aria-pressed="true"] svg path { fill: var(--accent); }
+.stamp { align-self: flex-start; transform: rotate(-3deg); border: 2.5px solid var(--accent-ink); color: var(--accent-ink); background: rgba(255,255,255,.55); border-radius: 6px 9px 5px 8px; padding: 3px 9px 2px; font-family: var(--f-display); font-size: 15px; }
+.stamp small { font-family: var(--f-body); font-size: 12px; color: var(--ink); margin-left: 6px; }
+.q { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 6px 2px; }
+.q-main { margin: 0; font-family: var(--f-hand); font-weight: 700; font-size: clamp(27px, 7.2vw, 34px); line-height: 1.28; text-wrap: balance; word-break: keep-all; }
+.q-main.en { font-size: clamp(24px, 6.2vw, 30px); }
+.q-sub { margin: 0; font-family: var(--f-hand); font-size: 20px; line-height: 1.3; color: var(--muted); text-wrap: balance; }
+.follows { list-style: none; margin: 0; padding: 10px 0 0; border-top: 2px dashed rgba(74,65,111,.3); display: flex; flex-direction: column; gap: 6px; }
+.follows li { font-family: var(--f-hand); font-weight: 700; font-size: 20px; line-height: 1.3; color: var(--blue-deep); padding-left: 26px; position: relative; }
+.follows li::before { content: "↳"; position: absolute; left: 4px; top: 0; color: var(--accent-ink); }
+.follows li small { display: block; font-weight: 400; font-size: 16px; color: var(--muted); }
+.card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
+.tbar { height: 8px; flex: 1; max-width: 55%; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.7); }
+.tbar i { display: block; height: 100%; background: var(--accent); transition: width .25s linear; }
+.tbar.done i { background: var(--ink); }
+
+.intro { align-items: center; text-align: center; justify-content: center; }
+.intro .mascot { width: 150px; height: auto; }
+.intro .card-foot { display: none; }
+.intro h2 { margin: 0; font-family: var(--f-hand); font-weight: 700; font-size: 30px; line-height: 1.2; text-wrap: balance; }
+.intro p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--muted); max-width: 30ch; }
+
+/* 더미 트레이 */
+.tray { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.pile, .discard { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; color: var(--text); text-align: left; }
+.discard { justify-content: flex-end; text-align: right; }
+.stack { position: relative; width: 84px; height: 63px; flex: none; }
+.stack img { width: 100%; height: 100%; display: block; object-fit: contain; filter: drop-shadow(1px 2px 0 rgba(74,65,111,.4)); }
+.pile .sleepy { position: absolute; inset: -6px 0 0; width: 100%; height: auto; transform: none; }
+.stack > * { position: absolute; inset: 0; }
+.stack > :nth-child(1) { transform: rotate(-7deg) translate(-3px, 3px); }
+.stack > :nth-child(2) { transform: rotate(4deg) translate(2px, 1px); }
+.stack > :nth-child(3) { transform: rotate(-1deg); }
+.pile:hover .stack > :nth-child(3) { transform: rotate(-3deg) translateY(-5px); }
+.stack svg { width: 100%; height: 100%; display: block; }
+.mini { background: var(--surface); border: 2px solid var(--ink); border-radius: 6px 8px 5px 7px; }
+.cnt { display: flex; flex-direction: column; line-height: 1.15; }
+.cnt b { font-family: var(--f-display); font-weight: 400; font-size: 22px; font-variant-numeric: tabular-nums; }
+.cnt span { font-size: 12px; opacity: .85; }
+
+/* 버튼 */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 9px 14px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--surface); color: var(--ink); font-family: var(--f-display); font-size: 16px; box-shadow: 3px 3px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn.primary { background: var(--accent); font-size: 20px; min-height: 58px; padding: 10px 22px; }
+.btn.ghost { background: rgba(255,255,255,.35); color: var(--ink); border-color: var(--ink); box-shadow: none; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* 조작 패널 */
+.controls { display: flex; flex-direction: column; gap: 14px; }
+.turn { font-size: 14px; line-height: 1.5; min-height: 21px; }
+.turn b { font-family: var(--f-display); font-weight: 400; font-size: 18px; color: #fff; background: var(--ink); padding: 1px 8px; border-radius: 5px; margin: 0 2px; }
+.turn button { border: 0; background: none; padding: 0; text-decoration: underline; text-underline-offset: 3px; color: var(--accent-ink); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.panel { border: 2px solid var(--ink); border-radius: var(--r); background: rgba(255,255,255,.42); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.panel-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.panel-h h3 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 16px; }
+.clock { font-family: var(--f-display); font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1; }
+.clock.done { color: var(--accent-ink); }
+.seg.wide { display: flex; width: 100%; }
+.seg.wide button { flex: 1; padding: 8px 4px; }
+.custom-time { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.custom-time input { width: 80px; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); color: var(--ink); }
+
+/* 시트 */
+.scrim { position: fixed; inset: 0; z-index: 20; background: rgba(58,51,87,.42); display: none; align-items: flex-end; justify-content: center; }
+.scrim.open { display: flex; }
+.sheet { width: min(560px, 100%); max-height: 88%; overflow-y: auto; background: #fdfbff; color: var(--text); border: 2px solid var(--ink); border-bottom: 0; border-radius: 18px 22px 0 0; padding: 18px 18px 28px; display: flex; flex-direction: column; gap: 18px; animation: up .22s ease both; }
+@keyframes up { from { transform: translateY(30px); opacity: .4; } }
+.sheet-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sheet-h h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 22px; }
+.sheet .icon-btn { box-shadow: none; }
+.sec { display: flex; flex-direction: column; gap: 10px; }
+.sec h3 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 16px; color: var(--blue-deep); }
+.sec .hint { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.opt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 2px solid var(--ink); border-radius: var(--r); background: #ffffff; padding: 11px 13px; color: var(--ink); }
+.opt[aria-pressed="true"] { background: #ffe6ee; box-shadow: inset 0 0 0 2px var(--accent-ink); }
+.opt .t { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.opt .t b { font-family: var(--f-display); font-weight: 400; font-size: 17px; }
+.opt .t span { font-size: 13px; color: var(--muted); }
+.opt .num { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.check { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent-ink); }
+.row-in { display: flex; gap: 8px; }
+.field { flex: 1; min-width: 0; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 10px; background: #ffffff; color: var(--ink); }
+textarea.field { resize: vertical; min-height: 76px; line-height: 1.5; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.person { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--ink); border-radius: 8px; padding: 4px 4px 4px 10px; background: #ffffff; }
+.person button, .item button { border: 0; background: none; width: 28px; height: 28px; padding: 0; color: var(--ink); font-size: 16px; }
+.item { display: flex; align-items: flex-start; gap: 8px; padding: 9px 4px 9px 10px; border-bottom: 1.5px dashed rgba(74,65,111,.3); }
+.item p { margin: 0; flex: 1; font-size: 15px; line-height: 1.45; }
+.item p small { display: block; color: var(--muted); font-size: 13px; }
+.empty { font-size: 14px; color: var(--muted); padding: 6px 0; }
+.sheet .btn { box-shadow: 2px 2px 0 var(--ink); }
+.sheet .btn.ghost { color: var(--ink); border-color: var(--ink); }
+.depths { display: flex; gap: 8px; }
+.depths label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border: 2px solid var(--ink); border-radius: 10px; padding: 9px 6px; background: #ffffff; font-size: 15px; }
+.depths input { accent-color: var(--accent-ink); width: 18px; height: 18px; }
+
+.toast { position: fixed; left: 50%; bottom: 22px; z-index: 30; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; transition: .2s; max-width: calc(100% - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 넓은 가로 화면: 타원 테이블 보드 */
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .app { max-width: 1280px; padding: 0 28px 24px; }
+  .board { flex-direction: row; align-items: stretch; gap: 24px; }
+  .table { flex: 1; min-height: 640px; justify-content: center; align-items: center; padding: 96px 130px; }
+  .table-art { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .seats { position: absolute; inset: 0; display: block; overflow: visible; padding: 0; pointer-events: none; }
+  .seat { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; }
+  .seat .face { width: 54px; height: 54px; font-size: 22px; }
+  .stage { width: min(470px, 100%); position: relative; z-index: 2; }
+  .card { min-height: 300px; }
+  .tray { width: min(470px, 100%); position: relative; z-index: 2; }
+  .tray .pile, .tray .discard { color: var(--ink); }
+  .controls { width: 320px; flex: none; padding-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card3d.deal, .card3d.shake, .sheet { animation: none; }
+  .btn, .toast { transition: none; }
+}
+</style>
+</head>
+<body>
+<!-- 크레용 질감 필터 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="crayon" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.4 1.75" result="holes"/>
+      <feComposite in="SourceGraphic" in2="holes" operator="in" result="tex"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="9" result="warp"/>
+      <feDisplacementMap in="tex" in2="warp" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough" x="-4%" y="-4%" width="108%" height="108%">
+      <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="3" seed="7" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="crayonSoft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -1.6 1.55" result="holes"/>
+      <feComposite in="SourceGraphic" in2="holes" operator="in" result="tex"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="2" seed="5" result="warp"/>
+      <feDisplacementMap in="tex" in2="warp" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="logo">수다 <b>한 장</b></span>
+      <span class="logo-en">One Card Talk</span>
+    </div>
+    <div class="top-actions">
+      <div class="seg" role="group" aria-label="카드 언어" id="langSeg">
+        <button type="button" data-lang="ko">한</button>
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="both">함께</button>
+      </div>
+      <button class="icon-btn" id="btnSettings" type="button" aria-label="설정 열기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.3"/><circle cx="10" cy="17" r="2.3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="deckbar">
+    <button class="deck-btn" id="btnDeck" type="button" aria-haspopup="dialog">
+      <small>덱</small><strong id="deckName">전체 카드</strong>
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5l4 4 4-4"/></svg>
+    </button>
+    <span class="deck-meta" id="deckMeta"></span>
+  </div>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="주제"></nav>
+
+  <main class="board">
+    <section class="table" id="table" aria-label="테이블">
+      <svg class="table-art" aria-hidden="true">
+        <ellipse cx="50%" cy="50%" rx="43%" ry="41%" fill="#4a416f" opacity=".22" transform="translate(6 12)"/>
+        <ellipse cx="50%" cy="50%" rx="43%" ry="41%" fill="#f2dfbf" filter="url(#crayonSoft)"/>
+        <ellipse cx="50%" cy="50%" rx="38.5%" ry="36%" fill="#fbf0dc" filter="url(#crayonSoft)" opacity=".9"/>
+      </svg>
+      <div class="seats" id="seats" aria-label="참가자 자리"></div>
+      <div class="stage" id="stage" aria-live="polite"></div>
+      <div class="tray">
+        <button class="pile" id="pile" type="button" aria-label="카드 더미에서 한 장 뽑기">
+          <span class="stack" id="pileStack"></span>
+          <span class="cnt"><b id="pileCount">0</b><span>남은 카드</span></span>
+        </button>
+        <span></span>
+        <div class="discard" aria-label="지나간 카드">
+          <span class="cnt"><b id="discardCount">0</b><span>나눈 이야기</span></span>
+          <span class="stack" id="discardStack"></span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="controls" aria-label="게임 조작">
+      <div class="turn" id="turn"></div>
+      <button class="btn primary" id="btnDraw" type="button">카드 뽑기</button>
+      <div class="grid2">
+        <button class="btn" id="btnFollow" type="button">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 4v6a3 3 0 0 0 3 3h7M12 10l3 3-3 3"/></svg>더 물어보기
+        </button>
+        <button class="btn" id="btnAdd" type="button">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>질문 추가
+        </button>
+      </div>
+      <div class="panel" aria-label="답변 타이머">
+        <div class="panel-h">
+          <h3>답변 타이머</h3>
+          <span class="clock" id="clock">1:00</span>
+        </div>
+        <div class="seg wide" role="group" aria-label="타이머 시간" id="timeSeg"></div>
+        <div class="custom-time" id="customTime" hidden>
+          <label for="customSec">직접 입력</label>
+          <input id="customSec" type="number" min="10" max="600" step="5" inputmode="numeric"> 초
+        </div>
+        <div class="grid2">
+          <button class="btn" id="btnTimer" type="button">시작</button>
+          <button class="btn" id="btnTimerReset" type="button">처음으로</button>
+        </div>
+      </div>
+      <button class="btn ghost" id="btnShuffle" type="button">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3l8 8h3M3 14h3l2-2M12 8l2-2h3M15 4l2 2-2 2M15 12l2 2-2 2"/></svg>나온 카드까지 다시 섞기
+      </button>
+    </aside>
+  </main>
+</div>
+
+<div class="scrim" id="scrim">
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="cards.js"></script>
+<script>
+/* 일러스트: assets 폴더의 이미지를 써요. 바꾸려면 같은 이름으로 덮어쓰거나 아래 경로를 고치세요. */
+const ART = {
+  backs: { blue: 'assets/back-blue.webp', yellow: 'assets/back-yellow.webp', green: 'assets/back-green.webp', purple: 'assets/back-purple.webp' },
+  mascots: {
+    intro: 'assets/m-king.webp', empty: 'assets/m-sleep.webp', wild: 'assets/m-magic.webp',
+    light: 'assets/m-drink.webp', daily: 'assets/m-hobby.webp', past: 'assets/m-box.webp',
+    friend: 'assets/m-strawberry.webp', love: 'assets/m-love.webp', self: 'assets/m-star.webp',
+    future: 'assets/m-plane.webp', if: 'assets/m-magic.webp', either: 'assets/m-play.webp',
+    custom: 'assets/m-going.webp', mine: 'assets/m-going.webp'
+  },
+  // 주제별 카드 뒷면 색
+  backOf: { light: 'yellow', daily: 'green', past: 'purple', friend: 'yellow', love: 'purple', self: 'blue', future: 'blue', if: 'purple', either: 'green', custom: 'blue', mine: 'blue' }
+};
+
+const CATS = [
+  { id: 'light',  ko: '가볍게',     en: 'Light',        color: '#f5c543' },
+  { id: 'daily',  ko: '일상과 취미', en: 'Daily life',   color: '#5fa77a' },
+  { id: 'past',   ko: '그때 그 시절', en: 'Back then',    color: '#c98b4e' },
+  { id: 'friend', ko: '우정',       en: 'Friendship',   color: '#f59a3c' },
+  { id: 'love',   ko: '설렘',       en: 'Butterflies',  color: '#ee7a9a' },
+  { id: 'self',   ko: '나라는 사람', en: 'About me',     color: '#7a6bd6' },
+  { id: 'future', ko: '앞으로',     en: 'What’s next',  color: '#3ea6c9' },
+  { id: 'if',     ko: '만약에',     en: 'What if',      color: '#f2622e' },
+  { id: 'either', ko: '둘 중 하나',  en: 'This or that', color: '#4a416f' }
+];
+const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+CAT.custom = { id: 'custom', ko: '내 덱', en: 'My deck', color: '#a7b4d6' };
+CAT.mine = { id: 'mine', ko: '이번 판 질문', en: 'Added today', color: '#ffffff' };
+
+const ALL = [];
+for (const [cat, text] of Object.entries(CARD_TEXT)) {
+  text.trim().split('\n').forEach((line, i) => {
+    const [d, ko, en, f] = line.split('|');
+    ALL.push({ id: cat + '-' + i, c: cat, n: i + 1, d: +d, ko: ko.trim(), en: (en || '').trim(), f: (f || '').trim() === 'f' });
+  });
+}
+
+const PRESETS = [
+  { id: 'icebreak',  name: '아이스브레이킹',   desc: '처음 만난 사이, 부담 없는 질문만', cats: ['light', 'daily', 'future', 'if', 'either'], depths: [1] },
+  { id: 'hoesik',    name: '회식',           desc: '동료와 편하게, 사생활은 가볍게',   cats: ['light', 'daily', 'past', 'future', 'if', 'either'], depths: [1, 2] },
+  { id: 'family',    name: '가족 모임',       desc: '세대 상관없이 같이 웃는 질문',     cats: ['light', 'daily', 'past', 'self', 'future', 'if', 'either', 'love'], depths: [1, 2], familyLove: true },
+  { id: 'blind',     name: '소개팅',         desc: '서로의 취향과 가치관 알아 가기',   cats: ['light', 'daily', 'love', 'self', 'future', 'if', 'either'], depths: [1, 2] },
+  { id: 'sometimes', name: '가끔 만나는 친구', desc: '근황부터 추억까지',               cats: CATS.map(c => c.id), depths: [1, 2] },
+  { id: 'oldfriend', name: '오랜 친구',       desc: '깊은 이야기까지 꺼내도 좋은 사이',  cats: CATS.map(c => c.id), depths: [2, 3] }
+];
+
+const SPECIALS = {
+  all:   { ko: '모두 답하기', en: 'Everyone answers', note: '이 질문은 모두가 돌아가며 답해요.', noteEn: 'Everyone takes a turn on this one.' },
+  point: { ko: '지목',       en: 'Pick next',        note: '답한 분이 다음 사람을 지목해요. 자리를 눌러 주세요.', noteEn: 'After answering, tap a seat to pick who goes next.' },
+  pass:  { ko: '패스권',     en: 'Free pass',        note: '부담되면 넘겨도 돼요. 다음 사람이 대신 답해요.', noteEn: 'Feel free to pass; the next person answers instead.' },
+  wild:  { ko: '와일드카드',  en: 'Wild card',        note: '', noteEn: '' }
+};
+const DEPTH_NAME = { 1: '얕게', 2: '중간', 3: '깊게' };
+
+/* ---------- 저장 (이 브라우저에만) ---------- */
+const KEY = 'suda-hanjang-v1';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { saved = {}; }
+const store = {
+  favs: saved.favs || {},
+  decks: saved.decks || [],
+  settings: Object.assign({ lang: 'ko', timer: 60, autoTimer: false, specials: true, players: [] }, saved.settings || {})
+};
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+
+/* ---------- 게임 상태 ---------- */
+const S = {
+  source: { type: 'all' }, tab: 'all', depths: [1, 2, 3],
+  seen: new Set(), pile: [], poolMap: new Map(), current: null, discard: [],
+  extras: [], extraSeq: 0, turn: 0, nextTurn: null, follow: [],
+  timer: { total: store.settings.timer, left: store.settings.timer, running: false, endAt: 0, handle: null, done: false }
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const lang = () => store.settings.lang;
+const players = () => store.settings.players;
+
+/* ---------- 덱 구성 ---------- */
+function sourceName() {
+  const s = S.source;
+  if (s.type === 'preset') return PRESETS.find(p => p.id === s.id).name;
+  if (s.type === 'fav') return '즐겨찾기 덱';
+  if (s.type === 'custom') { const d = store.decks.find(x => x.id === s.id); return d ? d.name : '내 덱'; }
+  return '전체 카드';
+}
+function basePool() {
+  const s = S.source; let list = [];
+  if (s.type === 'all') list = ALL;
+  else if (s.type === 'preset') {
+    const p = PRESETS.find(x => x.id === s.id);
+    list = ALL.filter(c => p.cats.includes(c.c) && !(p.familyLove && c.c === 'love' && !c.f));
+  } else if (s.type === 'fav') list = Object.entries(store.favs).map(([id, v]) => Object.assign({ id }, v));
+  else if (s.type === 'custom') {
+    const dk = store.decks.find(d => d.id === s.id);
+    list = dk ? dk.cards.map(x => ({ id: 'u-' + dk.id + '-' + x.id, c: 'custom', d: 0, ko: x.ko, en: x.en || '' })) : [];
+  }
+  if (s.type === 'all' || s.type === 'preset') list = list.filter(c => c.c === 'either' || S.depths.includes(c.d));
+  return list;
+}
+function pool() {
+  const base = basePool();
+  const list = S.tab === 'all' ? base : base.filter(c => c.c === S.tab);
+  return list.concat(S.extras);
+}
+function rebuild() {
+  const list = pool();
+  S.poolMap = new Map(list.map(c => [c.id, c]));
+  S.pile = shuffle(list.filter(c => !S.seen.has(c.id)).map(c => c.id));
+  render();
+}
+function setSource(src) {
+  S.source = src; S.tab = 'all';
+  if (src.type === 'preset') S.depths = PRESETS.find(p => p.id === src.id).depths.slice();
+  else if (src.type === 'all') S.depths = [1, 2, 3];
+  rebuild();
+}
+
+/* ---------- 카드 뽑기 ---------- */
+function pickSpecial(card) {
+  if (!store.settings.specials || card.c === 'mine' || Math.random() > 0.15) return null;
+  const n = players().length;
+  const bag = ['all', 'all', 'all', 'pass', 'pass', 'wild'];
+  if (n >= 3) bag.push('point', 'point', 'point');
+  if (card.c === 'either') return 'all';
+  return bag[Math.floor(Math.random() * bag.length)];
+}
+function draw() {
+  if (!S.pile.length) { toast(S.poolMap.size ? '더미를 다 썼어요. 아래에서 다시 섞을 수 있어요.' : '이 덱에는 아직 카드가 없어요.'); return; }
+  if (S.current) {
+    S.discard.push(S.current);
+    const n = players().length;
+    if (n) { S.turn = S.nextTurn != null ? S.nextTurn : (S.turn + 1) % n; S.nextTurn = null; }
+  }
+  const id = S.pile.pop();
+  const card = S.poolMap.get(id);
+  S.seen.add(id);
+  const special = pickSpecial(card);
+  if (special === 'wild') { S.pile.unshift(id); S.seen.delete(id); }
+  S.current = { card, special };
+  S.follow = [];
+  resetTimer();
+  if (store.settings.autoTimer && store.settings.timer) startTimer();
+  render(true);
+}
+function followUp() {
+  if (!S.current || S.current.special === 'wild') { toast('먼저 카드를 뽑아 주세요.'); return; }
+  const c = S.current.card.c;
+  const opts = (FOLLOW[c] || []).concat(FOLLOW.common).filter(f => !S.follow.includes(f));
+  if (!opts.length) { toast('준비된 꼬리질문을 모두 꺼냈어요.'); return; }
+  S.follow.push(opts[Math.floor(Math.random() * opts.length)]);
+  renderStage();
+}
+function toggleFav() {
+  if (!S.current || S.current.special === 'wild') return;
+  const c = S.current.card;
+  if (store.favs[c.id]) { delete store.favs[c.id]; toast('즐겨찾기에서 뺐어요.'); }
+  else { store.favs[c.id] = { c: c.c, d: c.d, ko: c.ko, en: c.en }; toast('즐겨찾기 덱에 담았어요.'); }
+  persist(); renderStage(); renderDeckbar();
+}
+function reshuffleAll() {
+  S.seen.clear(); S.discard = []; S.current = null; S.follow = []; resetTimer();
+  rebuild(); toast('모든 카드를 다시 섞었어요.');
+}
+
+/* ---------- 타이머 ---------- */
+let audioCtx = null;
+function ensureAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) { audioCtx = null; } }
+function beep() {
+  if (!audioCtx) return;
+  try {
+    [0, .22].forEach(t => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'triangle'; o.frequency.value = 660;
+      g.gain.setValueAtTime(.0001, audioCtx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(.25, audioCtx.currentTime + t + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, audioCtx.currentTime + t + .18);
+      o.connect(g).connect(audioCtx.destination); o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + .2);
+    });
+  } catch (e) {}
+}
+function startTimer() {
+  const T = S.timer;
+  if (!store.settings.timer) { toast('타이머 시간을 먼저 골라 주세요.'); return; }
+  ensureAudio();
+  if (T.done || T.left <= 0) { T.total = store.settings.timer; T.left = T.total; T.done = false; }
+  T.running = true; T.endAt = Date.now() + T.left * 1000;
+  clearInterval(T.handle);
+  T.handle = setInterval(tick, 200);
+  renderTimer();
+}
+function pauseTimer() { const T = S.timer; T.left = Math.max(0, (T.endAt - Date.now()) / 1000); T.running = false; clearInterval(T.handle); renderTimer(); }
+function resetTimer() { const T = S.timer; clearInterval(T.handle); T.running = false; T.done = false; T.total = store.settings.timer; T.left = T.total; renderTimer(); }
+function tick() {
+  const T = S.timer;
+  T.left = Math.max(0, (T.endAt - Date.now()) / 1000);
+  if (T.left <= 0) {
+    clearInterval(T.handle); T.running = false; T.done = true; beep();
+    const c3 = document.querySelector('.card3d');
+    if (c3) { c3.classList.remove('deal', 'shake'); void c3.offsetWidth; c3.classList.add('shake'); }
+  }
+  renderTimer();
+}
+const fmt = s => { s = Math.ceil(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+/* ---------- 그림 (임시 크레용 일러스트) ---------- */
+function mascotImg(key, cls) {
+  const src = ART.mascots[key] || ART.mascots.intro;
+  return `<img class="${cls}" src="${src}" alt="" draggable="false">`;
+}
+function backImg(cat) {
+  const src = ART.backs[ART.backOf[cat] || 'blue'];
+  return `<img src="${src}" alt="" draggable="false">`;
+}
+// 카드 앞면 종이색: 뒷면 일러스트와 같은 계열로, 크림색 마스코트가 묻히지 않을 만큼 진하게
+const TINT = { yellow: '#fae29a', green: '#cfe7c9', purple: '#ddd0f8', blue: '#cbd7fb' };
+const paper = cat => {
+  const fill = TINT[ART.backOf[cat]] || TINT.purple;
+  return `<svg class="paper" aria-hidden="true"><rect x="0" y="0" width="100%" height="100%" rx="16" fill="#4a416f" opacity=".85" transform="translate(5 6)"/><rect x="0" y="0" width="100%" height="100%" rx="16" fill="${fill}" filter="url(#rough)"/><rect x="0" y="0" width="100%" height="100%" rx="16" fill="#ffffff" filter="url(#crayon)" opacity=".28"/></svg>`;
+};
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.7l-5.6 3.1 1.3-6.2L3 9.3l6.3-.7z" fill="none" stroke="#4a416f" stroke-width="2" stroke-linejoin="round"/></svg>';
+function depthIcons(d) {
+  if (!d) return '';
+  const w = '<svg viewBox="0 0 16 10"><path d="M1 6 q3.5 -5 7 0 t7 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  return `<span class="depth" title="깊이: ${DEPTH_NAME[d]}">${w.repeat(d)}<span class="sr">깊이 ${DEPTH_NAME[d]}</span></span>`;
+}
+
+/* ---------- 렌더 ---------- */
+function render(deal) { renderLang(); renderDeckbar(); renderTabs(); renderSeats(); renderStage(deal); renderTray(); renderTurn(); renderTimeSeg(); renderTimer(); }
+
+function renderLang() { document.querySelectorAll('#langSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang()))); }
+
+function renderDeckbar() {
+  $('deckName').textContent = sourceName();
+  const s = S.source;
+  let meta = '';
+  if (s.type === 'all' || s.type === 'preset') meta = '깊이 ' + S.depths.map(d => DEPTH_NAME[d]).join('·');
+  else meta = basePool().length + '장';
+  $('deckMeta').textContent = meta;
+}
+
+function renderTabs() {
+  const base = basePool();
+  const counts = {};
+  base.forEach(c => { counts[c.c] = (counts[c.c] || 0) + 1; });
+  const tabs = [{ id: 'all', ko: '전체 랜덤', n: base.length }].concat(CATS.filter(c => counts[c.id]).map(c => ({ id: c.id, ko: c.ko, color: c.color, n: counts[c.id] })));
+  if (!tabs.some(t => t.id === S.tab)) S.tab = 'all';
+  $('tabs').innerHTML = tabs.map(t => `<button class="tab" role="tab" type="button" data-tab="${t.id}" aria-selected="${t.id === S.tab}">${t.color ? `<i style="background:${t.color}"></i>` : ''}${esc(t.ko)} <span class="n">${t.n}</span></button>`).join('');
+}
+
+const isWide = () => matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)').matches;
+function renderSeats() {
+  const ps = players();
+  const el = $('seats');
+  if (!ps.length) { el.innerHTML = ''; return; }
+  const wide = isWide();
+  const answeringAll = S.current && S.current.special === 'all';
+  el.innerHTML = ps.map((name, i) => {
+    let style = '';
+    if (wide) {
+      // 아래쪽 가운데는 카드 더미 자리라 비워 두고, 나머지 둘레에 고르게 앉혀요
+      const gap = 110, start = 90 + gap / 2, span = 360 - gap;
+      const a = (start + span * (i + 0.5) / ps.length) * Math.PI / 180;
+      style = `left:${50 + 47 * Math.cos(a)}%;top:${50 + 46 * Math.sin(a)}%`;
+    }
+    const on = answeringAll || (S.turn === i);
+    const tag = S.nextTurn === i ? '<span class="tag next">다음</span>' : (S.turn === i && S.current ? '<span class="tag">차례</span>' : '');
+    return `<button class="seat${on ? ' on' : ''}" type="button" data-seat="${i}" style="${style}" aria-label="${esc(name)}${S.turn === i ? ', 지금 차례' : ''}. 누르면 ${S.current ? '다음 차례로 지목' : '이 사람부터 시작'}">
+      <span class="face">${esc([...name][0] || '?')}</span><span class="nm">${esc(name)}</span>${tag}</button>`;
+  }).join('');
+}
+
+function renderStage(deal) {
+  const stage = $('stage');
+  const L = lang();
+  if (!S.current) {
+    stage.innerHTML = `<div class="card3d"><article class="card intro face-front">${paper('love')}
+      ${mascotImg('intro', 'mascot')}
+      <h2>${L === 'en' ? 'Tap the deck to draw your first card' : '카드 더미를 눌러 첫 질문을 뽑아요'}</h2>
+      <p>주제 탭으로 더미를 바꾸거나, 위의 덱 이름을 눌러 상황에 맞는 프리셋 덱을 고를 수 있어요.</p>
+    </article></div>`;
+    return;
+  }
+  const { card, special } = S.current;
+  const cat = CAT[card.c];
+  const fav = !!store.favs[card.id];
+  let main, sub = '';
+  if (special === 'wild') {
+    main = L === 'en' ? 'Make up your own question and ask anyone at the table.' : '질문을 직접 만들어 원하는 사람에게 물어보세요.';
+    if (L === 'both') sub = 'Make up your own question and ask anyone at the table.';
+  } else if (L === 'en' && card.en) { main = card.en; }
+  else { main = card.ko; if (L === 'both' && card.en) sub = card.en; }
+  const sp = special ? SPECIALS[special] : null;
+  const stamp = sp ? `<div class="stamp">${L === 'en' ? sp.en : sp.ko}${sp.note ? `<small>${L === 'en' ? sp.noteEn : sp.note}</small>` : ''}</div>` : '';
+  const follows = S.follow.length ? `<ul class="follows">${S.follow.map(f => `<li>${L === 'en' ? esc(f[1]) : esc(f[0])}${L === 'both' ? `<small>${esc(f[1])}</small>` : ''}</li>`).join('')}</ul>` : '';
+  const no = card.n ? `${esc(cat.ko)} ${String(card.n).padStart(2, '0')}` : esc(cat.ko);
+  stage.innerHTML = `<div class="card3d${deal ? ' deal' : ''}">
+    <article class="card face-front">${paper(card.c)}
+      <div class="card-head">
+        <span class="cat-tag"><i style="background:${cat.color}"></i>${L === 'en' ? esc(cat.en) : esc(cat.ko)}</span>
+        ${depthIcons(card.d)}
+        ${special === 'wild' ? '' : `<button class="star" id="btnStar" type="button" aria-pressed="${fav}" aria-label="${fav ? '즐겨찾기에서 빼기' : '즐겨찾기 덱에 담기'}">${STAR}</button>`}
+      </div>
+      ${stamp}
+      <div class="q">
+        <p class="q-main${L === 'en' && special !== 'wild' ? ' en' : ''}">${esc(main)}</p>
+        ${sub ? `<p class="q-sub">${esc(sub)}</p>` : ''}
+      </div>
+      ${follows}
+      <div class="card-foot"><span>${no}</span><span class="tbar" id="cardTbar" hidden><i></i></span></div>
+      ${mascotImg(special === 'wild' ? 'wild' : card.c, 'buddy')}
+    </article>
+    <div class="face-back">${backImg(card.c)}</div>
+  </div>`;
+  renderTimer();
+}
+
+function renderTray() {
+  const left = S.pile.length;
+  $('pileCount').textContent = left;
+  $('discardCount').textContent = S.discard.length;
+  const backs = Math.min(3, Math.max(left, 0));
+  $('pileStack').innerHTML = left
+    ? S.pile.slice(-Math.max(backs, 1)).map(id => { const c = S.poolMap.get(id); return `<span>${backImg(c ? c.c : 'mine')}</span>`; }).join('')
+    : mascotImg('empty', 'sleepy');
+  const dn = Math.min(3, S.discard.length);
+  $('discardStack').innerHTML = dn ? Array.from({ length: dn }, () => '<span class="mini"></span>').join('') : '<span class="mini" style="opacity:.35;border-style:dashed"></span>';
+  $('btnDraw').textContent = S.current ? '다음 카드 뽑기' : '카드 뽑기';
+  $('btnDraw').disabled = !left;
+}
+
+function renderTurn() {
+  const ps = players();
+  const el = $('turn');
+  if (!ps.length) { el.innerHTML = '참가자를 추가하면 답할 차례를 알려 드려요. <button type="button" data-open="settings">참가자 추가</button>'; return; }
+  if (!S.current) { el.innerHTML = `<b>${esc(ps[S.turn] || ps[0])}</b> 님부터 시작해요. 자리를 눌러 바꿀 수 있어요.`; return; }
+  const sp = S.current.special;
+  if (sp === 'all') el.innerHTML = `이번 카드는 <b>모두</b> 답해요. <b>${esc(ps[S.turn])}</b> 님부터 시작!`;
+  else if (sp === 'point') el.innerHTML = `<b>${esc(ps[S.turn])}</b> 님이 답하고, 다음 사람의 자리를 눌러 지목해요.`;
+  else el.innerHTML = `지금 답할 사람 <b>${esc(ps[S.turn])}</b>${S.nextTurn != null ? ` · 다음 <b>${esc(ps[S.nextTurn])}</b>` : ''}`;
+}
+
+const TIMES = [[0, '끔'], [30, '30초'], [60, '1분'], [120, '2분'], [180, '3분'], [-1, '직접']];
+function renderTimeSeg() {
+  const t = store.settings.timer;
+  const isPreset = TIMES.some(([v]) => v === t && v >= 0);
+  $('timeSeg').innerHTML = TIMES.map(([v, l]) => `<button type="button" data-time="${v}" aria-pressed="${v === -1 ? !isPreset : v === t}">${l}</button>`).join('');
+  const ct = $('customTime');
+  ct.hidden = isPreset;
+  if (!isPreset && document.activeElement !== $('customSec')) $('customSec').value = t;
+}
+function renderTimer() {
+  const T = S.timer, off = !store.settings.timer;
+  const clock = $('clock');
+  clock.textContent = off ? '꺼짐' : (T.done ? '시간 끝!' : fmt(T.left));
+  clock.classList.toggle('done', T.done);
+  $('btnTimer').textContent = T.running ? '잠깐 멈춤' : (T.done ? '다시 시작' : (T.left < T.total ? '이어서' : '시작'));
+  $('btnTimer').disabled = off; $('btnTimerReset').disabled = off;
+  const bar = $('cardTbar');
+  if (bar) {
+    const show = !off && (T.running || T.done || T.left < T.total);
+    bar.hidden = !show;
+    bar.classList.toggle('done', T.done);
+    bar.firstElementChild.style.width = (T.total ? (T.left / T.total) * 100 : 0) + '%';
+  }
+}
+
+/* ---------- 시트 ---------- */
+let sheetKind = null, sheetArg = null, lastFocus = null;
+function openSheet(kind, arg) {
+  if (!$('scrim').classList.contains('open')) lastFocus = document.activeElement;
+  sheetKind = kind; sheetArg = arg;
+  $('scrim').classList.add('open');
+  drawSheet();
+  const f = $('sheet').querySelector('input, textarea, button.opt, button');
+  if (f) f.focus();
+}
+function closeSheet() { $('scrim').classList.remove('open'); sheetKind = null; if (lastFocus) lastFocus.focus(); }
+const head = t => `<div class="sheet-h"><h2 id="sheetTitle">${t}</h2><button class="icon-btn" type="button" data-close aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+
+function drawSheet() {
+  const sh = $('sheet');
+  const s = S.source;
+  if (sheetKind === 'deck') {
+    const presetCount = p => ALL.filter(c => p.cats.includes(c.c) && !(p.familyLove && c.c === 'love' && !c.f) && (c.c === 'either' || p.depths.includes(c.d))).length;
+    sh.innerHTML = head('덱 고르기') + `
+      <div class="sec"><div class="list">
+        <button class="opt" type="button" data-src="all" aria-pressed="${s.type === 'all'}"><span class="t"><b>전체 카드</b><span>모든 주제를 한 더미에 섞어요</span></span><span class="num">${ALL.length}장</span></button>
+      </div></div>
+      <div class="sec"><h3>상황별 프리셋 덱</h3><p class="hint">모인 사람과 자리에 맞는 주제와 깊이만 골라 섞어요.</p><div class="list">
+        ${PRESETS.map(p => `<button class="opt" type="button" data-src="preset:${p.id}" aria-pressed="${s.type === 'preset' && s.id === p.id}"><span class="t"><b>${p.name}</b><span>${p.desc}</span></span><span class="num">${presetCount(p)}장</span></button>`).join('')}
+      </div></div>
+      <div class="sec"><h3>내 덱</h3><div class="list">
+        <button class="opt" type="button" data-src="fav" aria-pressed="${s.type === 'fav'}"><span class="t"><b>즐겨찾기 덱</b><span>별표한 카드만 모아요</span></span><span class="num">${Object.keys(store.favs).length}장</span></button>
+        ${store.decks.map(d => `<button class="opt" type="button" data-src="custom:${d.id}" aria-pressed="${s.type === 'custom' && s.id === d.id}"><span class="t"><b>${esc(d.name)}</b><span>직접 만든 덱</span></span><span class="num">${d.cards.length}장</span></button>`).join('')}
+        <button class="btn ghost" type="button" data-newdeck>+ 새 커스텀 덱 만들기</button>
+      </div></div>`;
+  } else if (sheetKind === 'settings') {
+    const st = store.settings;
+    const depthOk = s.type === 'all' || s.type === 'preset';
+    sh.innerHTML = head('설정') + `
+      <div class="sec"><h3>참가자 (최대 8명)</h3><p class="hint">이름을 넣으면 테이블에 자리가 생기고 차례가 시계 방향으로 돌아가요. 비워 두면 차례 없이 즐겨요.</p>
+        <div class="chips">${st.players.map((p, i) => `<span class="person">${esc(p)}<button type="button" data-delplayer="${i}" aria-label="${esc(p)} 빼기">✕</button></span>`).join('') || '<span class="empty">아직 참가자가 없어요.</span>'}</div>
+        <form class="row-in" id="playerForm"><label class="sr" for="playerName">참가자 이름</label><input class="field" id="playerName" maxlength="10" placeholder="이름" ${st.players.length >= 8 ? 'disabled' : ''}><button class="btn" type="submit" ${st.players.length >= 8 ? 'disabled' : ''}>추가</button></form>
+      </div>
+      <div class="sec"><h3>카드 깊이</h3>${depthOk ? `<div class="depths">${[1, 2, 3].map(d => `<label><input type="checkbox" data-depth="${d}" ${S.depths.includes(d) ? 'checked' : ''}>${DEPTH_NAME[d]}</label>`).join('')}</div><p class="hint">둘 중 하나 카드는 깊이와 상관없이 들어가요.</p>` : '<p class="hint">즐겨찾기 덱과 커스텀 덱은 깊이 구분 없이 모든 카드를 써요.</p>'}</div>
+      <div class="sec"><h3>게임 규칙</h3>
+        <label class="check"><input type="checkbox" id="optSpecials" ${st.specials ? 'checked' : ''}>특수 카드 섞기 (모두 답하기, 지목, 패스권, 와일드카드)</label>
+        <label class="check"><input type="checkbox" id="optAuto" ${st.autoTimer ? 'checked' : ''}>카드를 뽑으면 타이머 자동 시작</label>
+      </div>
+      <div class="sec"><h3>커스텀 덱</h3><div class="list">
+        ${store.decks.map(d => `<div class="item"><p>${esc(d.name)}<small>${d.cards.length}장</small></p><button type="button" data-editdeck="${d.id}" aria-label="${esc(d.name)} 편집">✎</button></div>`).join('') || '<span class="empty">아직 만든 덱이 없어요.</span>'}
+        <button class="btn ghost" type="button" data-newdeck>+ 새 커스텀 덱 만들기</button>
+      </div></div>
+      <div class="sec"><h3>즐겨찾기한 카드</h3><div class="list">
+        ${Object.entries(store.favs).map(([id, c]) => `<div class="item"><p>${esc(c.ko)}${c.en ? `<small>${esc(c.en)}</small>` : ''}</p><button type="button" data-unfav="${esc(id)}" aria-label="즐겨찾기에서 빼기">✕</button></div>`).join('') || '<span class="empty">카드 오른쪽 위 별을 누르면 여기에 모여요.</span>'}
+      </div></div>
+      <p class="hint">즐겨찾기, 커스텀 덱, 참가자, 설정은 이 브라우저에만 저장돼요.</p>`;
+  } else if (sheetKind === 'add') {
+    sh.innerHTML = head('이번 판 질문 추가') + `
+      <form class="sec" id="addForm">
+        <p class="hint">여기서 넣은 질문은 이번 판에서만 쓰이고 저장되지 않아요. 계속 쓰고 싶은 질문은 설정 › 커스텀 덱에 넣어 주세요.</p>
+        <label for="addKo" class="sr">질문</label><textarea class="field" id="addKo" maxlength="140" placeholder="예: 요즘 제일 자주 가는 산책길은 어디예요?" required></textarea>
+        <label for="addEn" class="sr">영어 질문 (선택)</label><input class="field" id="addEn" maxlength="160" placeholder="영어 버전 (선택)">
+        <label class="check"><input type="checkbox" id="addNext" checked>바로 다음 카드로 나오게 하기</label>
+        <button class="btn primary" type="submit">더미에 넣기</button>
+      </form>`;
+  } else if (sheetKind === 'deckedit') {
+    const d = store.decks.find(x => x.id === sheetArg);
+    if (!d) { closeSheet(); return; }
+    sh.innerHTML = head('커스텀 덱 편집') + `
+      <div class="sec"><label for="deckTitle"><h3>덱 이름</h3></label><input class="field" id="deckTitle" maxlength="20" value="${esc(d.name)}"></div>
+      <form class="sec" id="deckAddForm"><h3>질문 넣기</h3>
+        <label for="dqKo" class="sr">질문</label><textarea class="field" id="dqKo" maxlength="140" placeholder="질문을 적어 주세요" required></textarea>
+        <label for="dqEn" class="sr">영어 질문 (선택)</label><input class="field" id="dqEn" maxlength="160" placeholder="영어 버전 (선택)">
+        <button class="btn" type="submit">덱에 넣기</button>
+      </form>
+      <div class="sec"><h3>${d.cards.length}장</h3><div class="list">
+        ${d.cards.map(c => `<div class="item"><p>${esc(c.ko)}${c.en ? `<small>${esc(c.en)}</small>` : ''}</p><button type="button" data-delcard="${c.id}" aria-label="이 질문 빼기">✕</button></div>`).join('') || '<span class="empty">아직 질문이 없어요.</span>'}
+      </div></div>
+      <div class="grid2"><button class="btn primary" type="button" data-playdeck="${d.id}" ${d.cards.length ? '' : 'disabled'}>이 덱으로 하기</button><button class="btn ghost" type="button" data-deldeck="${d.id}">덱 삭제</button></div>`;
+  }
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, [data-close]');
+  if (!t) { if (e.target === $('scrim')) closeSheet(); return; }
+  const d = t.dataset;
+  if (t.id === 'btnDraw' || t.id === 'pile') return draw();
+  if (t.id === 'btnFollow') return followUp();
+  if (t.id === 'btnStar') return toggleFav();
+  if (t.id === 'btnShuffle') return reshuffleAll();
+  if (t.id === 'btnDeck') return openSheet('deck');
+  if (t.id === 'btnSettings' || d.open === 'settings') return openSheet('settings');
+  if (t.id === 'btnAdd') return openSheet('add');
+  if (t.id === 'btnTimer') return S.timer.running ? pauseTimer() : startTimer();
+  if (t.id === 'btnTimerReset') return resetTimer();
+  if (d.close !== undefined) return closeSheet();
+  if (d.lang) { store.settings.lang = d.lang; persist(); renderLang(); renderStage(); return; }
+  if (d.tab) { S.tab = d.tab; rebuild(); return; }
+  if (d.time !== undefined) {
+    const v = +d.time;
+    store.settings.timer = v === -1 ? (+$('customSec').value || 90) : v;
+    persist(); resetTimer(); renderTimeSeg();
+    if (v === -1) $('customSec').focus();
+    return;
+  }
+  if (d.seat !== undefined) {
+    const i = +d.seat;
+    if (S.current) S.nextTurn = (S.nextTurn === i) ? null : i; else S.turn = i;
+    renderSeats(); renderTurn(); return;
+  }
+  if (d.src) {
+    const [type, id] = d.src.split(':');
+    setSource({ type, id }); closeSheet(); toast(sourceName() + '으로 바꿨어요.'); return;
+  }
+  if (d.newdeck !== undefined) {
+    const deck = { id: Date.now().toString(36), name: '새 덱 ' + (store.decks.length + 1), cards: [] };
+    store.decks.push(deck); persist(); openSheet('deckedit', deck.id); return;
+  }
+  if (d.editdeck) return openSheet('deckedit', d.editdeck);
+  if (d.delcard) {
+    const dk = store.decks.find(x => x.id === sheetArg);
+    dk.cards = dk.cards.filter(c => c.id !== d.delcard); persist(); drawSheet();
+    if (S.source.type === 'custom' && S.source.id === dk.id) rebuild();
+    return;
+  }
+  if (d.deldeck) {
+    if (t.dataset.armed !== '1') { t.dataset.armed = '1'; t.textContent = '한 번 더 누르면 삭제'; return; }
+    store.decks = store.decks.filter(x => x.id !== d.deldeck); persist();
+    if (S.source.type === 'custom' && S.source.id === d.deldeck) setSource({ type: 'all' });
+    openSheet('settings'); toast('덱을 삭제했어요.'); return;
+  }
+  if (d.playdeck) { setSource({ type: 'custom', id: d.playdeck }); closeSheet(); toast(sourceName() + '으로 시작해요.'); return; }
+  if (d.delplayer !== undefined) {
+    store.settings.players.splice(+d.delplayer, 1); persist();
+    S.turn = 0; S.nextTurn = null; drawSheet(); renderSeats(); renderTurn(); return;
+  }
+  if (d.unfav) { delete store.favs[d.unfav]; persist(); drawSheet(); renderStage(); renderDeckbar(); if (S.source.type === 'fav') rebuild(); return; }
+});
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.depth) {
+    const d = +t.dataset.depth;
+    const next = t.checked ? S.depths.concat(d) : S.depths.filter(x => x !== d);
+    if (!next.length) { t.checked = true; toast('깊이는 하나 이상 골라 주세요.'); return; }
+    S.depths = next.sort(); rebuild(); return;
+  }
+  if (t.id === 'optSpecials') { store.settings.specials = t.checked; persist(); return; }
+  if (t.id === 'optAuto') { store.settings.autoTimer = t.checked; persist(); return; }
+  if (t.id === 'customSec') {
+    const v = Math.min(600, Math.max(10, Math.round(+t.value || 0)));
+    t.value = v; store.settings.timer = v; persist(); resetTimer(); return;
+  }
+  if (t.id === 'deckTitle') {
+    const dk = store.decks.find(x => x.id === sheetArg);
+    dk.name = t.value.trim() || dk.name; persist(); renderDeckbar(); return;
+  }
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'playerForm') {
+    const v = $('playerName').value.trim();
+    if (!v) return;
+    if (store.settings.players.length >= 8) { toast('최대 8명까지 앉을 수 있어요.'); return; }
+    store.settings.players.push(v); persist(); drawSheet(); renderSeats(); renderTurn();
+    const inp = $('playerName'); if (inp && !inp.disabled) inp.focus();
+  } else if (f.id === 'addForm') {
+    const ko = $('addKo').value.trim(); if (!ko) return;
+    const card = { id: 'm-' + (++S.extraSeq), c: 'mine', d: 0, ko, en: $('addEn').value.trim() };
+    S.extras.push(card); S.poolMap.set(card.id, card);
+    const next = $('addNext').checked;
+    if (next) S.pile.push(card.id); else S.pile.splice(Math.floor(Math.random() * (S.pile.length + 1)), 0, card.id);
+    closeSheet(); renderTray(); toast(next ? '다음 카드로 준비했어요.' : '더미에 섞었어요.');
+  } else if (f.id === 'deckAddForm') {
+    const dk = store.decks.find(x => x.id === sheetArg);
+    const ko = $('dqKo').value.trim(); if (!ko) return;
+    dk.cards.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ko, en: $('dqEn').value.trim() });
+    persist(); drawSheet(); $('dqKo').focus();
+    if (S.source.type === 'custom' && S.source.id === dk.id) rebuild();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('scrim').classList.contains('open')) closeSheet();
+  if ((e.key === ' ' || e.key === 'Enter') && e.target === document.body) { e.preventDefault(); draw(); }
+});
+matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)').addEventListener('change', renderSeats);
+
+let toastT;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1900); }
+
+rebuild();
+</script>
+</body>
+</html>
