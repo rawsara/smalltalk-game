@@ -5,6 +5,8 @@
 - **테이블 모드** (`index.html`): 기기 하나를 가운데 두고 같이 봐요. 서버 없이 파일만 열어도 돼요.
 - **방 모드** (`room.html`): 각자 휴대폰으로 초대코드 방에 들어와 함께해요. Node.js 서버가 필요해요.
 
+바로 해 보기: https://smalltalk-game.onrender.com (방 모드는 `/room.html`)
+
 ## 실행하기
 
 ```bash
